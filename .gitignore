@@ -1,0 +1,7 @@
+bin/
+obj/
+ReleaseZip/
+build-and-deploy.bat
+RELEASE.md
+.vs/
+*.user
