@@ -65,4 +65,13 @@ durations and the colours. A setting only takes its value from the server
 file while it is at its built-in default. Once you change it in the F1 menu,
 your value is saved in the cfg file and kept on later starts.
 
+## Building
+
+Requires the .NET SDK (net472) and an SPT install at `..\..`.
+
+```powershell
+.\build-and-deploy.bat   # rebuild, deploy to BepInEx/plugins/, fresh release zip
+dotnet build -c Release   # copies LifeForceSense.dll into BepInEx/plugins/ and makes ReleaseZip/
+```
+
 Close the game before deploying: the plugin DLL is locked while it runs.
