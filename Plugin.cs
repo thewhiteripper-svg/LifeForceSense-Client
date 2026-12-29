@@ -1,28 +1,27 @@
 using System;
 using System.Collections.Generic;
-using BepInEx.Configuration;
 using System.Reflection;
 using BepInEx;
+using BepInEx.Configuration;
 using BepInEx.Logging;
-using EFT;
-using HarmonyLib;
-using SPT.Reflection.Patching;
+using BepInEx.Unity.IL2CPP;
+using SPTushonka.Reflection.Il2Cpp;
 using UnityEngine;
 
 namespace LifeForceSense
 {
     [BepInPlugin(GUID, "LifeForceSense", VERSION)]
-    [BepInDependency("com.rairai.colorconverterapi.eft", BepInDependency.DependencyFlags.SoftDependency)]
-    public class Plugin : BaseUnityPlugin
+    [BepInDependency("com.sptushonka.core", "~5.0.0")]
+    public class Plugin : BasePlugin
     {
         public const string GUID = "com.thewhiteripper.lifeforcesense";
-        public const string VERSION = "1.0.0";
+        public const string VERSION = "1.1.0";
 
         public static ManualLogSource LogSource;
 
-        private void Start()
+        public override void Load()
         {
-            LogSource = Logger;
+            LogSource = Log;
             Settings.Init(Config);
 
             // The server file is the starting point for settings left at their
@@ -53,11 +52,10 @@ namespace LifeForceSense
                 SeedColor(Settings.OtherColor, serverConfig.colors, "other");
             }
 
-            var go = new GameObject("LifeForceSenseController");
-            DontDestroyOnLoad(go);
-            go.AddComponent<SenseController>();
+            // Custom MonoBehaviours must be registered with Il2Cpp before AddComponent.
+            Il2CppInjection.RegisterAll(Assembly.GetExecutingAssembly(), Log);
+            AddComponent<SenseController>();
 
-            new PlayerInitPatch().Enable();
             LogSource.LogInfo("LifeForceSense " + VERSION + " loaded");
         }
 
@@ -74,24 +72,6 @@ namespace LifeForceSense
                 return;
             if (entry.Value == (Color)entry.DefaultValue)
                 entry.Value = Colors.Parse(value);
-        }
-    }
-
-    // Clears any active silhouettes when a new raid starts.
-    public class PlayerInitPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(Player), "Init", (Type[])null, (Type[])null);
-        }
-
-        [PatchPostfix]
-        public static void Postfix(ref Player __instance)
-        {
-            if (__instance == null || !__instance.IsYourPlayer)
-                return;
-            SenseController.Reset();
-            BotColors.Reset();
         }
     }
 }

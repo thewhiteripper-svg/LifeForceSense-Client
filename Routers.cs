@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Newtonsoft.Json;
+using System.Text.Json;
+using SPTushonka.Common.Http;
 
 namespace LifeForceSense
 {
@@ -8,6 +9,12 @@ namespace LifeForceSense
     public class Routers
     {
         private static bool _serverAvailable = true;
+
+        private static readonly JsonSerializerOptions ReadOptions = new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true,
+            IncludeFields = true,
+        };
 
         public class ServerConfig
         {
@@ -41,8 +48,8 @@ namespace LifeForceSense
             var config = new ServerConfig();
             try
             {
-                var json = SPT.Common.Http.RequestHandler.GetJson("/lifeforcesense/config");
-                var loaded = JsonConvert.DeserializeObject<ServerConfig>(json);
+                var json = RequestHandler.GetJson("/lifeforcesense/config");
+                var loaded = JsonSerializer.Deserialize<ServerConfig>(json, ReadOptions);
                 if (loaded != null)
                     config = loaded;
             }

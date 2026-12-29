@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using EFT;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using SPTushonka.Reflection.Il2Cpp;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -14,7 +16,7 @@ namespace LifeForceSense
     {
         private static Material _template;
 
-        private readonly Dictionary<Renderer, Material[]> _originals = new Dictionary<Renderer, Material[]>();
+        private readonly Dictionary<Renderer, Il2CppReferenceArray<Material>> _originals = new Dictionary<Renderer, Il2CppReferenceArray<Material>>();
         private readonly List<Material> _overrides = new List<Material>();
 
         public static HighlightedBot Create(Player player, Color color)
@@ -40,7 +42,9 @@ namespace LifeForceSense
                     continue;
                 renderers.AddRange(skin.GetRenderers());
             }
-            player.PlayerBody.GetRenderersNonAlloc(renderers);
+            var bodyRenderers = renderers.ToIl2CppList();
+            player.PlayerBody.GetRenderersNonAlloc(bodyRenderers);
+            renderers.AddRange(bodyRenderers);
 
             foreach (var renderer in renderers)
             {

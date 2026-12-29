@@ -1,24 +1,71 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net472</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <LangVersion>Latest</LangVersion>
     <RootNamespace>LifeForceSense</RootNamespace>
     <AssemblyName>LifeForceSense</AssemblyName>
     <!-- Keep in sync with BepInPlugin version in Plugin.cs and the server mod -->
-    <Version>1.0.0</Version>
-    <FileAlignment>512</FileAlignment>
+    <Version>1.1.0</Version>
     <Deterministic>true</Deterministic>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <RunPostBuildEvent>Always</RunPostBuildEvent>
+    <Nullable>disable</Nullable>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+
+    <!--
+      Path to the SPT (Single Player Tushonka) installation root:
+      the folder containing SPT_Runtime\ and EscapeFromTarkov.exe.
+      Defaults to the standard layout: <SPT>\projects\LifeForceSense-Client
+      Override with: dotnet build -p:SptGamePath="D:\SPT"
+    -->
+    <SptGamePath Condition="'$(SptGamePath)' == ''">$(MSBuildProjectDirectory)\..\..</SptGamePath>
+    <SptRuntimePath>$(SptGamePath)\BepInEx</SptRuntimePath>
+    <ModInstallPath>$(SptRuntimePath)\plugins\$(AssemblyName)</ModInstallPath>
+
+    <CopyToGame Condition="'$(CopyToGame)' == ''">true</CopyToGame>
   </PropertyGroup>
 
-  <Target Name="PostBuild" AfterTargets="PostBuildEvent">
-    <Exec Command="copy /Y $(TargetPath) $(ProjectDir)\..\..\BepInEx\plugins\$(TargetFileName)" IgnoreExitCode="true" />
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>None</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+  </PropertyGroup>
+
+  <!-- 5.0 client assemblies: BepInEx 6 (IL2CPP), the generated interop assemblies
+       and the SPTushonka client modules. All provided by the installed game;
+       they must not be copied next to the plugin DLL. -->
+  <ItemGroup>
+    <LoaderAssembly Include="BepInEx.Core;BepInEx.Unity.IL2CPP;0Harmony;Il2CppInterop.Runtime;SemanticVersioning" />
+    <GameAssembly Include="Assembly-CSharp;Comfort;Il2Cppmscorlib;Il2CppSystem;PlayerEnums;UnityEngine.CoreModule;UnityEngine.InputLegacyModule" />
+    <SptAssembly Include="SPTushonka.Common;SPTushonka.Reflection" />
+    <Reference Include="@(LoaderAssembly)">
+      <HintPath>$(SptRuntimePath)\core\%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="@(GameAssembly)">
+      <HintPath>$(SptRuntimePath)\interop\%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="@(SptAssembly)">
+      <HintPath>$(SptRuntimePath)\plugins\sptushonka\%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- Copy the built plugin into the game install so it can be tested immediately.
+       Disable with -p:CopyToGame=false -->
+  <Target Name="CopyToGame" AfterTargets="Build" Condition="'$(CopyToGame)' == 'true' And Exists('$(SptRuntimePath)')">
+    <MakeDir Directories="$(ModInstallPath)" />
+    <ItemGroup>
+      <ModFiles Include="$(TargetDir)**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ModFiles)" DestinationFiles="@(ModFiles->'$(ModInstallPath)\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Message Importance="High" Text="LifeForceSense client plugin copied to $(ModInstallPath)" />
   </Target>
 
   <!-- Release ZIP with the layout expected by mod installers:
-       BepInEx/plugins/LifeForceSense.dll -->
+       BepInEx/plugins/LifeForceSense/LifeForceSense.dll -->
   <Target Name="ZipRelease" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
     <PropertyGroup>
       <ReleaseDirectory>$(MSBuildProjectDirectory)\ReleaseZip\</ReleaseDirectory>
@@ -27,66 +74,10 @@
     </PropertyGroup>
     <MakeDir Directories="$(ReleaseDirectory)" />
     <RemoveDir Directories="$(ZipTempDir)" />
-    <MakeDir Directories="$(ZipTempDir)BepInEx\plugins" />
-    <Copy SourceFiles="$(TargetPath)" DestinationFiles="$(ZipTempDir)BepInEx\plugins\$(TargetFileName)" />
+    <MakeDir Directories="$(ZipTempDir)BepInEx\plugins\$(AssemblyName)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFiles="$(ZipTempDir)BepInEx\plugins\$(AssemblyName)\$(TargetFileName)" />
     <ZipDirectory SourceDirectory="$(ZipTempDir)" DestinationFile="$(ZipOutput)" Overwrite="true" />
     <Message Importance="High" Text="Created release zip: $(ZipOutput)" />
   </Target>
-
-  <ItemGroup>
-    <Reference Include="Assembly-CSharp">
-      <HintPath>..\..\EscapeFromTarkov_Data\Managed\Assembly-CSharp.dll</HintPath>
-    </Reference>
-    <Reference Include="BepInEx">
-      <HintPath>..\..\BepInEx\core\BepInEx.dll</HintPath>
-    </Reference>
-    <Reference Include="0Harmony">
-      <HintPath>..\..\BepInEx\core\0Harmony.dll</HintPath>
-    </Reference>
-    <Reference Include="spt-common">
-      <HintPath>..\..\BepInEx\plugins\spt\spt-common.dll</HintPath>
-    </Reference>
-    <Reference Include="spt-reflection">
-      <HintPath>..\..\BepInEx\plugins\spt\spt-reflection.dll</HintPath>
-    </Reference>
-    <Reference Include="Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\EscapeFromTarkov_Data\Managed\Newtonsoft.Json.dll</HintPath>
-    </Reference>
-    <Reference Include="Comfort">
-      <HintPath>..\..\EscapeFromTarkov_Data\Managed\Comfort.dll</HintPath>
-    </Reference>
-    <Reference Include="Comfort.Unity, Version=1.0.0.4, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\EscapeFromTarkov_Data\Managed\Comfort.Unity.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine">
-      <HintPath>..\..\EscapeFromTarkov_Data\Managed\UnityEngine.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.CoreModule">
-      <HintPath>..\..\EscapeFromTarkov_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.InputLegacyModule">
-      <HintPath>..\..\EscapeFromTarkov_Data\Managed\UnityEngine.InputLegacyModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.PhysicsModule">
-      <HintPath>..\..\EscapeFromTarkov_Data\Managed\UnityEngine.PhysicsModule.dll</HintPath>
-    </Reference>
-    <Reference Include="Unity.TextMeshPro, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\EscapeFromTarkov_Data\Managed\Unity.TextMeshPro.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.UI, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\EscapeFromTarkov_Data\Managed\UnityEngine.UI.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.IMGUIModule, Version=0.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\EscapeFromTarkov_Data\Managed\UnityEngine.IMGUIModule.dll</HintPath>
-    </Reference>
-    <Reference Include="System" />
-    <Reference Include="System.Core" />
-    <Reference Include="Microsoft.CSharp" />
-  </ItemGroup>
 
 </Project>

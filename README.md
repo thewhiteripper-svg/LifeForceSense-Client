@@ -1,6 +1,6 @@
 # LifeForceSense (client)
 
-BepInEx plugin for **SPT 4.1.x / EFT 0.16.9**: press the hotkey and every
+BepInEx 6 (IL2CPP) plugin for **SPT 5.0.x / EFT 1.3.5**: press the hotkey and every
 bot within a radius is highlighted with a see-through silhouette, colour-coded
 by bot type — at the cost of energy and hydration, with a chance of tremors,
 concussion and pain once the effect ends. Install together with the
@@ -8,14 +8,14 @@ concussion and pain once the effect ends. Install together with the
 
 ## Requirements
 
-- SPT 4.1.x with BepInEx.
-- `RaiRai.ColorConverterAPI` in `BepInEx/plugins/` (soft dependency — hex
-  colours are still parsed without it; TaxonomyColor names need it).
+- SPT 5.0.x with BepInEx 6 (IL2CPP).
+- No extra plugins: TaxonomyColor names are mapped through the game's own
+  colour table, and `#RRGGBB` / `#RRGGBBAA` hex is parsed directly.
 
 ## Install
 
-Copy `LifeForceSense.dll` into `BepInEx/plugins/` (or extract the release zip
-into the game folder).
+Copy `LifeForceSense.dll` into `BepInEx/plugins/LifeForceSense/` (or extract
+the release zip into the game folder; it has that layout).
 
 ## Use
 
@@ -67,11 +67,11 @@ your value is saved in the cfg file and kept on later starts.
 
 ## Building
 
-Requires the .NET SDK (net472) and an SPT install at `..\..`.
+Requires the .NET SDK (net10.0) and an SPT 5.0.x install at `..\..`.
 
 ```powershell
-.\build-and-deploy.bat   # rebuild, deploy to BepInEx/plugins/, fresh release zip
-dotnet build -c Release   # copies LifeForceSense.dll into BepInEx/plugins/ and makes ReleaseZip/
+.\build-and-deploy.bat   # rebuild, deploy to BepInEx/plugins/LifeForceSense/, fresh release zip
+dotnet build -c Release   # copies LifeForceSense.dll into BepInEx/plugins/LifeForceSense/ and makes ReleaseZip/
 ```
 
 Close the game before deploying: the plugin DLL is locked while it runs.

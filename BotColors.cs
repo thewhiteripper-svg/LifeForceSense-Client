@@ -5,8 +5,8 @@ using UnityEngine;
 namespace LifeForceSense
 {
     // Colours per bot category, straight from the menu entries. Those are
-    // filled from the server config (text: TaxonomyColor names or hex, via
-    // ColorConverterAPI) unless already changed in the menu.
+    // filled from the server config (text: TaxonomyColor names or hex)
+    // unless already changed in the menu.
     public static class BotColors
     {
         private static readonly Dictionary<string, Color> Cache = new Dictionary<string, Color>();

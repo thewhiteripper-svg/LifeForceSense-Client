@@ -15,6 +15,9 @@ namespace LifeForceSense
 
         private static float _activeUntil;
         private static float _cooldownUntil;
+        private static Player _trackedPlayer;
+
+        public SenseController(System.IntPtr pointer) : base(pointer) { }
 
         public static Routers.ServerConfig Config { get; set; } = new Routers.ServerConfig();
 
@@ -41,9 +44,19 @@ namespace LifeForceSense
             var player = world?.MainPlayer;
             if (player == null || !player.IsYourPlayer || player.HealthController == null || !player.HealthController.IsAlive)
             {
+                _trackedPlayer = null;
                 if (Highlighted.Count > 0)
                     Clear();
                 return;
+            }
+
+            // A new raid starts with a fresh local player: drop the previous raid's
+            // silhouettes, cooldown and cached colours.
+            if (player != _trackedPlayer)
+            {
+                Reset();
+                BotColors.Reset();
+                _trackedPlayer = player;
             }
 
             if (Time.time >= _activeUntil)
@@ -103,13 +116,15 @@ namespace LifeForceSense
             if (health == null)
                 return;
 
+            // 5.0 keeps effect state per real body part; EBodyPart.Common is only a
+            // query sentinel, so whole-body effects are attached to Head like Contusion.
             var candidates = new List<System.Action>();
             if (Random.Range(0, 100) < Settings.TremorChance.Value)
-                candidates.Add(() => health.AddEffect<ActiveHealthController.Tremor>(EBodyPart.Common, workTime: Settings.TremorDuration.Value));
+                candidates.Add(() => health.AddEffect<ActiveHealthController.Tremor>(EBodyPart.Head, workTime: Settings.TremorDuration.Value));
             if (Random.Range(0, 100) < Settings.ConcussionChance.Value)
                 candidates.Add(() => health.AddEffect<ActiveHealthController.Contusion>(EBodyPart.Head, workTime: Settings.ConcussionDuration.Value));
             if (Random.Range(0, 100) < Settings.PainChance.Value)
-                candidates.Add(() => health.AddEffect<ActiveHealthController.Pain>(EBodyPart.Common, workTime: Settings.PainDuration.Value));
+                candidates.Add(() => health.AddEffect<ActiveHealthController.Pain>(EBodyPart.Head, workTime: Settings.PainDuration.Value));
 
             // Shuffle so the cap drops a random one when more than MaxDebuffs succeed.
             for (var i = candidates.Count - 1; i > 0; i--)
@@ -157,7 +172,7 @@ namespace LifeForceSense
 
             foreach (var registered in world.RegisteredPlayers)
             {
-                var bot = registered as Player;
+                var bot = registered?.TryCast<Player>();
                 if (bot == null || bot.IsYourPlayer || bot.HealthController == null || !bot.HealthController.IsAlive)
                     continue;
                 if (Highlighted.ContainsKey(bot) || Vector3.Distance(origin, bot.Position) > radius)
